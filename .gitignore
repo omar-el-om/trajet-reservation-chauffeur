@@ -1,0 +1,10 @@
+.env
+target/
+node_modules/
+dist/
+.expo/
+*.tsbuildinfo
+__pycache__/
+.ruff_cache/
+.venv/
+.idea/

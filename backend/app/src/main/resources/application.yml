@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: trajet
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/trajet}
+    username: ${DATABASE_USER:trajet}
+    password: ${DATABASE_PASSWORD:trajet}
+    hikari:
+      maximum-pool-size: 15
+  flyway:
+    locations: classpath:db
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  shutdown: graceful
+  # Vraie adresse du visiteur quand la demande passe par Nginx (réseau privé seulement).
+  forward-headers-strategy: native
+  error:
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+trajet:
+  admin-email: ${ADMIN_EMAIL:}
+  admin-password: ${ADMIN_PASSWORD:}
+  # Vide : paiements simulés. Sinon une clé de test Stripe (sk_test_...).
+  stripe-key: ${STRIPE_KEY:}
+  allowed-origins: ${ALLOWED_ORIGINS:}

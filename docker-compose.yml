@@ -1,0 +1,54 @@
+name: trajet
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: trajet
+      POSTGRES_DB: trajet
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copie .env.example vers .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      # Par le réseau : pendant l'installation de PostGIS, seule la connexion locale répond.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U trajet"]
+      interval: 3s
+      retries: 40
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/trajet
+      DATABASE_USER: trajet
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      REDIS_HOST: redis
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Copie .env.example vers .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Copie .env.example vers .env}
+      STRIPE_KEY: ${STRIPE_KEY:-}
+    ports: ["8080:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+
+  admin:
+    build: ./admin
+    ports: ["8090:8080"]
+    depends_on: [backend]
+    restart: unless-stopped
+
+  # Chauffeurs et passagers fictifs : docker compose --profile simulation up
+  simulator:
+    build: ./simulator
+    profiles: [simulation]
+    depends_on: [backend]
+    restart: on-failure
+
+volumes:
+  pgdata:
